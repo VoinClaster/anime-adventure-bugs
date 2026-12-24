@@ -67,6 +67,16 @@ getgenv().AA_DUMP = function()
     local text = table.concat(out, "\n")
     pcall(writefile, "aa_trace2.txt", text)
     pcall(setclipboard, text)
-    print("[TRACE] dumped " .. #LINES .. " lines")
+    print("[TRACE] auto-dumped " .. #LINES .. " lines")
 end
-print("[TRACE] on. Дамп: getgenv().AA_DUMP()")
+local lastDumped = 0
+task.spawn(function()
+    while true do
+        task.wait(8)
+        if #LINES > lastDumped then
+            lastDumped = #LINES
+            getgenv().AA_DUMP()
+        end
+    end
+end)
+print("[TRACE] on. Авто-дамп каждые 8с в буфер и aa_trace2.txt")
