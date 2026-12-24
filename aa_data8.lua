@@ -7,7 +7,8 @@ local function rq(...)
     local cur = RS
     for i = 1, select("#", ...) do
         if not cur then return nil end
-        cur = cur:FindFirstChild(select(i, ...))
+        local name = select(i, ...)
+        cur = cur:FindFirstChild(name)
     end
     if not cur then return nil end
     local ok, m = pcall(require, cur)
@@ -37,8 +38,8 @@ local function val(v, depth)
 end
 
 local function dumpMod(path, label, maxDepth)
-    local m = rq(unpack(path))
-    if type(m) ~= "table" then w("== " .. label .. " (no table)"); return end
+    local okr, m = pcall(rq, unpack(path))
+    if not okr or type(m) ~= "table" then w("== " .. label .. " (no table: " .. tostring(m) .. ")"); return end
     w("== " .. label)
     local n = 0
     for k, v in pairs(m) do
