@@ -1,4 +1,4 @@
--- Anime Adventures trace v2: filtered + deduped, read-only
+-- Anime Adventures trace v2b: filtered + deduped, safe under errors
 local LINES = {}
 local IDX = {}
 local COUNT = 0
@@ -6,7 +6,7 @@ local MAX = 2000
 local SKIP = { look_server = true, request_update_leaderboard = true, request_infinite_tower_leaderboard = true, get_tournament_leaderboard = true, get_guild_tournament_leaderboard = true, request_infinite_leaderboard = true }
 
 local function sval(v, depth)
-    depth = depth or 0
+    depth = type(depth) == "number" and depth or 0
     local t = type(v)
     if t == "string" then
         if #v > 90 then return '"' .. string.sub(v, 1, 90) .. '"..' .. #v end
@@ -32,27 +32,26 @@ local function logLine(m, self, ...)
     if SKIP[self.Name] then return end
     local parts = {}
     for i = 1, select("#", ...) do
-        parts[#parts + 1] = sval(select(i, ...))
+        local v = select(i, ...)
+        parts[#parts + 1] = sval(v)
     end
     local line = ("%s %s(%s)"):format(self.Name, m == "FireServer" and "Fire" or "Invoke", table.concat(parts, ", "))
     local k = IDX[line]
     if k then
         local e = LINES[k]
         e.n = e.n + 1
-        LINES[k] = e
     elseif #LINES < MAX then
         LINES[#LINES + 1] = { text = line, n = 1 }
         IDX[line] = #LINES
         COUNT = COUNT + 1
-        if COUNT <= 25 or COUNT % 20 == 0 then print("[TRACE " .. COUNT .. "] " .. string.sub(line, 1, 300)) end
+        if COUNT <= 15 then print("[TRACE " .. COUNT .. "] " .. string.sub(line, 1, 300)) end
     end
 end
 
-local oldNamecall
-oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+local oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
     local m = getnamecallmethod()
     if not getgenv().AA_TRACE_OFF and (m == "InvokeServer" or m == "FireServer" or m == "InvokeServerAsync") then
-        logLine(m, self, ...)
+        pcall(logLine, m, self, ...)
     end
     return oldNamecall(self, ...)
 end))
@@ -66,6 +65,6 @@ getgenv().AA_DUMP = function()
     local text = table.concat(out, "\n")
     pcall(writefile, "aa_trace2.txt", text)
     pcall(setclipboard, text)
-    print("[TRACE] dumped " .. #LINES .. " unique lines")
+    print("[TRACE] dumped " .. #LINES .. " lines")
 end
-print("[TRACE2] on. крути суммон/покупай/используй. Дамп: getgenv().AA_DUMP()")
+print("[TRACE] on. Дамп: getgenv().AA_DUMP()")
