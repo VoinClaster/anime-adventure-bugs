@@ -48,7 +48,8 @@ local function logLine(m, self, ...)
     end
 end
 
-local oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
     local m = getnamecallmethod()
     if not getgenv().AA_TRACE_OFF and (m == "InvokeServer" or m == "FireServer" or m == "InvokeServerAsync") then
         pcall(logLine, m, self, ...)
